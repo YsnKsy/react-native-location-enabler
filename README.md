@@ -109,7 +109,7 @@ The default export (`import LocationEnabler from 'react-native-location-enabler'
 
 ```sh
 git clone https://github.com/YsnKsy/react-native-location-enabler.git && cd react-native-location-enabler
-yarn                  # installs the library and the example
+yarn bootstrap        # installs the library and the example
 yarn example start    # Metro
 yarn example android  # builds and installs the example on a device or emulator
 ```
