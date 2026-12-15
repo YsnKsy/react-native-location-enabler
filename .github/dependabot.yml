@@ -16,6 +16,11 @@ updates:
       example:
         patterns: ['*']
 
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: monthly
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

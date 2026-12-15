@@ -16,6 +16,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      HUSKY: '0'
     permissions:
       contents: write # tag, release commit, GitHub release
       issues: write # comments on released issues
@@ -33,8 +35,10 @@ jobs:
         with:
           node-version: 24.x
 
+      # No install scripts in the job that holds the publish secrets; this also
+      # keeps husky's hooks away from @semantic-release/git's release commit.
       - name: Install
-        run: yarn install --frozen-lockfile
+        run: yarn install --frozen-lockfile --ignore-scripts
 
       - name: Lint
         run: yarn lint
