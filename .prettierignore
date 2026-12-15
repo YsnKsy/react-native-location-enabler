@@ -4,3 +4,7 @@ android
 .vscode
 package.json
 coverage
+lib
+example/android
+example/ios
+CHANGELOG.md
