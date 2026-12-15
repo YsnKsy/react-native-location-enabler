@@ -1,54 +1,62 @@
-import * as React from 'react';
-import { StyleSheet, View, Text, Button } from 'react-native';
-import LocationEnabler from 'react-native-location-enabler';
-
-const {
-  PRIORITIES: { HIGH_ACCURACY },
+import { useEffect, useState } from 'react';
+import { Button, StyleSheet, Text, View } from 'react-native';
+import {
+  PRIORITIES,
+  addListener,
   useLocationSettings,
-} = LocationEnabler;
+} from 'react-native-location-enabler';
 
-const LocationStatus = (props: { enabled: boolean | undefined }) => (
-  <Text style={styles.status}>
-    Location : [{' '}
-    {props.enabled !== undefined && props.enabled ? (
-      <Text style={styles.enabled}>Enabled</Text>
-    ) : props.enabled !== undefined && !props.enabled ? (
-      <Text style={styles.disabled}>Disabled</Text>
-    ) : (
-      <Text style={styles.undefined}>Undefined</Text>
-    )}{' '}
-    ]
-  </Text>
-);
+const { HIGH_ACCURACY } = PRIORITIES;
 
-const RequestResolutionSettingsBtn = (props: { onPress: any }) => (
-  <Button
-    color="red"
-    title="Request Resolution Location Settings"
-    onPress={props.onPress}
-  />
-);
+function Status({ enabled }: { enabled: boolean | undefined }) {
+  const [label, style] =
+    enabled === undefined
+      ? ['Undefined', styles.undefined]
+      : enabled
+        ? ['Enabled', styles.enabled]
+        : ['Disabled', styles.disabled];
+  return (
+    <Text style={styles.status}>
+      Location : [ <Text style={style}>{label}</Text> ]
+    </Text>
+  );
+}
 
-const App: React.FunctionComponent = () => {
+export default function App() {
   const [enabled, requestResolution] = useLocationSettings({
     priority: HIGH_ACCURACY,
     alwaysShow: true,
     needBle: true,
   });
+  const [lastChoice, setLastChoice] = useState<string>('-');
+  const [events, setEvents] = useState(0);
+
+  // Every check and every dialog also emits onChangeLocationSettings.
+  useEffect(() => {
+    const subscription = addListener(() => setEvents((count) => count + 1));
+    return () => subscription.remove();
+  }, []);
+
+  const onPress = async () => {
+    const accepted = await requestResolution();
+    setLastChoice(accepted ? 'accepted' : 'declined');
+  };
 
   return (
     <View style={styles.container}>
-      <LocationStatus enabled={enabled} />
-      {!enabled && <RequestResolutionSettingsBtn onPress={requestResolution} />}
+      <Status enabled={enabled} />
+      {!enabled && (
+        <Button
+          color="red"
+          title="Request Resolution Location Settings"
+          onPress={onPress}
+        />
+      )}
+      <Text style={styles.info}>Last dialog: {lastChoice}</Text>
+      <Text style={styles.info}>Events received: {events}</Text>
     </View>
   );
-};
-
-const colors = {
-  red: '#b90707',
-  green: '#03b503',
-  blue: '#0000f7',
-};
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -56,19 +64,20 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
   },
-  disabled: {
-    color: colors.red,
-  },
-  enabled: {
-    color: colors.green,
-  },
   status: {
     fontSize: 20,
     margin: 20,
   },
+  info: {
+    marginTop: 12,
+  },
+  enabled: {
+    color: '#03b503',
+  },
+  disabled: {
+    color: '#b90707',
+  },
   undefined: {
-    color: colors.blue,
+    color: '#0000f7',
   },
 });
-
-export default App;
