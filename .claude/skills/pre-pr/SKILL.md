@@ -2,7 +2,7 @@
 name: pre-pr
 description: Before opening a pull request, run every check CI runs on the layers the branch touches, the Kotlin compile when android/ changed, and the review agents the routing table selects. Reports a go/no-go; never pushes or opens the PR.
 disable-model-invocation: true
-argument-hint: "[base branch, default master]"
+argument-hint: '[base branch, default master]'
 ---
 
 # Pre-PR check
@@ -23,22 +23,19 @@ layer per commit; docs with their layer). Report commits that mix layers.
 
 ## 2. Checks (run what applies; collect every result, do not stop early)
 
-Always (the CI job `install-test`, plus the config check):
+Always (the CI job `js`, plus the config check):
 
 ```sh
 yarn claude:check
-yarn format && git diff --exit-code     # CI runs `yarn format`: a diff means unformatted files
+yarn format:check
 yarn lint
 yarn typescript
 yarn test --ci
-yarn prepare
+yarn bob build
 ```
 
-`yarn format` rewrites files: run it only on a clean working tree, and
-report (do not commit) the files it changed.
-
-Kotlin module or Android Gradle files changed (CI does not build Android:
-this is the only compile before review):
+Kotlin module or Android Gradle files changed (CI job `android` runs the
+same compile):
 
 ```sh
 cd example/android && ./gradlew :react-native-location-enabler:compileDebugKotlin --console=plain

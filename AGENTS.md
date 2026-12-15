@@ -19,12 +19,12 @@ branch `master`.
 
 ```sh
 yarn bootstrap                         # install root + example (Yarn 1; CI uses --frozen-lockfile)
-yarn test                              # Jest (preset react-native)
-yarn test src/__tests__/index.test.tsx # one file;  add -t '<name>' for one test
+yarn test                              # Jest (preset @react-native/jest-preset)
+yarn test src/__tests__/wrapper.test.tsx # one file;  add -t '<name>' for one test
 yarn typescript                        # tsc --noEmit
-yarn lint                              # ESLint + Prettier (yarn lint --fix)
-yarn format                            # Prettier over js/json/md/ts (CI runs it)
-yarn prepare                           # bob build → lib/ (commonjs, module, typescript)
+yarn lint                              # ESLint 9 flat config + Prettier (yarn lint --fix)
+yarn format                            # Prettier --write; CI runs yarn format:check
+yarn bob build                         # lib/ (module ESM, typescript); `yarn prepare` also installs husky
 yarn claude:check                      # .claude/ agents, skills, hooks and routing table
 
 yarn example start                     # Metro for the example app
@@ -34,23 +34,26 @@ cd example/android && ./gradlew :react-native-location-enabler:compileDebugKotli
 
 The Kotlin module has no standalone Gradle build: it compiles through the
 example app (`example/android`), which needs `yarn bootstrap` first and a
-JDK the example's Gradle wrapper accepts. CI
-(`.github/workflows/pull-request.yaml`) runs `yarn format`, `yarn lint`,
-`yarn test`, `yarn prepare`; it does not build Android. `yarn release`
+JDK 17–21 (Gradle 9). CI (`.github/workflows/pull-request.yaml`) runs
+`yarn format:check`, `yarn lint`, `yarn typescript`, `yarn test`,
+`yarn bob build` on Node 22/24, and compiles the Kotlin module through the
+example (JDK 17). `yarn release`
 (semantic-release) runs only in `.github/workflows/release.yaml`.
 
 ## Architecture
 
 ```
-src/index.tsx      NativeModules.LocationEnabler + NativeEventEmitter; adds addListener, once,
-                   PRIORITIES and the useLocationSettings hook on top of the native object
+src/index.tsx      own exported object (never mutates NativeModules): checkSettings /
+                   requestResolutionSettings (Promise), addListener, once, PRIORITIES (JS
+                   constants), useLocationSettings; named exports + default; no-op on iOS
 src/types.ts       public types: Priority, Config, Listener, LocationEnablerType (the API contract)
 src/__mocks__/react-native-location-enabler.ts   Jest mock, same shape as the API
 android/src/main/java/com/reactnativelocationenabler/
   LocationEnablerModule.kt    @ReactMethod checkSettings / requestResolutionSettings,
                               getConstants() (PRIORITIES), event onChangeLocationSettings
   LocationEnablerPackage.kt   ReactPackage registration
-example/           demo app (RN 0.63, Java MainApplication) using the library from source
+example/           demo app (RN 0.88, Kotlin, New Architecture; Android only) using the
+                   library from source (react-native.config.js, react-native-monorepo-config)
 ```
 
 - **One contract, three places.** A public member is declared in
@@ -60,12 +63,18 @@ example/           demo app (RN 0.63, Java MainApplication) using the library fr
   its payload `{ locationEnabled: boolean }` are written in both Kotlin and
   TS: change both. `Priority` values must equal Play Services'
   `PRIORITY_*` constants (100, 102, 104, 105).
-- **Native results come back as events, not promises.** `checkSettings`
-  and `requestResolutionSettings` return nothing; the result is emitted
-  through `RCTDeviceEventEmitter`, and the dialog's result arrives in
-  `onActivityResult` (request code 29).
-- **Kotlin rules**: `currentActivity` can become null at any time (check
-  it once into a local, no `!!`); Play Services callbacks run on the main
+- **Results come back as a promise and as an event.** `checkSettings`
+  and `requestResolutionSettings` take a `Promise` and call `settle()`,
+  which resolves it and emits the same value through
+  `RCTDeviceEventEmitter`. The dialog's result arrives in
+  `onActivityResult` (request code 29) for the `pendingResolution` promise;
+  every path settles (already on → `true`, not resolvable → `false`).
+- **Legacy bridge module**: `@ReactMethod`s plus empty `addListener` /
+  `removeListeners` (needed by `NativeEventEmitter`); on the New
+  Architecture it runs through the interop layer.
+- **Kotlin rules**: `reactApplicationContext.currentActivity` can become
+  null at any time (check it once into a local, no `!!`); the config is read
+  per call (no shared state); Play Services callbacks run on the main
   thread; never block the JS or UI thread; log with `android.util.Log` and
   the module tag, not `println`; the activity listener registered in
   `init` lives as long as the module.
@@ -78,8 +87,8 @@ Kotlin → types → wrapper → mock → tests → docs, one commit per layer
 (skill `/add-native-method`):
 
 1. `LocationEnablerModule.kt`: the `@ReactMethod` (or a constant in
-   `getConstants()`), reusing `extractArgs` and the settings request
-   builder. Compile it from `example/android`.
+   `getConstants()`), reusing `buildSettingsRequest` and `settle`. Compile
+   it from `example/android`.
 2. `src/types.ts`: the signature in `LocationEnablerType`, with TSDoc.
 3. `src/index.tsx` when the method needs JS logic (hook, listener,
    platform guard: Android-only behavior stays a no-op on iOS).
@@ -90,17 +99,25 @@ Kotlin → types → wrapper → mock → tests → docs, one commit per layer
 
 ## Testing model
 
-- `src/__tests__/` runs over the mock (`jest.mock('react-native-location-enabler')`):
-  it checks the API shape, not native behavior.
+- `src/__tests__/index.test.tsx` runs over the mock
+  (`jest.mock('react-native-location-enabler')`): it checks the API shape
+  apps' tests rely on. `src/__tests__/wrapper.test.tsx` runs the real
+  `src/index.tsx` over a fake `react-native` (`jest.isolateModules`):
+  iOS no-op, promises, events, the hook and `AppState`.
 - Native behavior is checked on the example app (device or emulator with
   Google Play Services): location off, dialog, accept / cancel, BLE, app
   backgrounded during the dialog. The `/verify-android` skill runs it.
 
 ## Known pitfalls
 
-- The stack is old (RN 0.63, Gradle with `jcenter()`, Node 12/14 in CI,
-  `@types/react-native` 0.62): bumping one piece often forces the example
-  and the Gradle setup to move with it.
+- `android/build.gradle` has no `buildscript`: AGP, Kotlin and
+  `react-android` come from the host app. Bumping React Native means
+  regenerating the example from `create-react-native-library` (vanilla
+  example) rather than editing its Gradle files by hand.
+- Yarn 1 without workspaces (a workspace root must be `private`, which
+  would block publishing): root and example keep separate lockfiles.
+- TypeScript 6 includes no `@types` by default: `tsconfig.json` lists
+  `types: ["jest", "node"]`.
 - `src/__mocks__/` is excluded from the published package
   (`"!**/__mocks__"` in `package.json` `files`): it serves this
   repository's tests only.

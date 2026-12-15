@@ -44,11 +44,12 @@ and values, `EVENT_NAME`, payload keys, `Config` fields read by
 
 ## 2. Compare, member by member
 
-| Member | Kotlin | types.ts | index.tsx | mock | README |
-|---|---|---|---|---|---|
-| `checkSettings(config)` | `ReadableMap`, reads `priority`/`alwaysShow`/`needBle` | `(config: Config): void` | native | `jest.fn()` | ✓ |
+| Member                  | Kotlin                                                 | types.ts                 | index.tsx | mock        | README |
+| ----------------------- | ------------------------------------------------------ | ------------------------ | --------- | ----------- | ------ |
+| `checkSettings(config)` | `ReadableMap`, reads `priority`/`alwaysShow`/`needBle` | `(config: Config): void` | native    | `jest.fn()` | ✓      |
 
 Check:
+
 - **Arguments**: each `Config` field is read in Kotlin with the matching
   getter (`getInt` for `priority`, `getBoolean` for flags) and guarded by
   `hasKey`; a field in `Config` Kotlin ignores, or a key Kotlin reads that

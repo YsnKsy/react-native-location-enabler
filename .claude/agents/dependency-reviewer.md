@@ -45,6 +45,7 @@ If no dependency input changed, say so and stop.
 
 Inventory added, removed and changed packages (old → new) from the
 lockfile diffs. Classify:
+
 - **Shipped**: `dependencies` (none today: any addition is installed in
   every app; needs a concrete justification) and `peerDependencies` (a
   changed range is a public API change: Conventional Commit classification).

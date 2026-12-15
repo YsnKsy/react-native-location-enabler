@@ -2,7 +2,7 @@
 name: repo-context
 description: Establishes the exact repository scope, changed-file classification, protected paths and applicable reviewers for every repository skill. Use internally before a branch, PR, release or validation workflow.
 disable-model-invocation: true
-argument-hint: "[base branch, default master]"
+argument-hint: '[base branch, default master]'
 ---
 
 # Repository context
@@ -34,14 +34,14 @@ Never edit by hand (hooks refuse it; `.claude/hooks/protected-paths.sh`):
 
 ## Layer classification
 
-| Layer | Paths |
-|---|---|
-| android | `android/**` |
-| js | `src/**` (types, wrapper, mock, tests) |
-| example | `example/**` |
-| ci | `.github/**`, `scripts/**` |
-| claude | `.claude/**`, `CLAUDE.md`, `AGENTS.md`, `.mcp.json` |
-| docs | `*.md` (goes with any layer) |
+| Layer        | Paths                                                                                                                |
+| ------------ | -------------------------------------------------------------------------------------------------------------------- |
+| android      | `android/**`                                                                                                         |
+| js           | `src/**` (types, wrapper, mock, tests)                                                                               |
+| example      | `example/**`                                                                                                         |
+| ci           | `.github/**`, `scripts/**`                                                                                           |
+| claude       | `.claude/**`, `CLAUDE.md`, `AGENTS.md`, `.mcp.json`                                                                  |
+| docs         | `*.md` (goes with any layer)                                                                                         |
 | dependencies | `package.json`, lockfiles, Gradle versions (`android/gradle.properties`, `example/android/**/build.gradle`, wrapper) |
 
 ## Applicable reviewers
