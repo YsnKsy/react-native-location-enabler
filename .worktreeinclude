@@ -1,0 +1,3 @@
+# Gitignored files Claude Code copies into a new worktree (`claude -w`,
+# subagent worktrees). Only files that are also gitignored are copied.
+.claude/settings.local.json

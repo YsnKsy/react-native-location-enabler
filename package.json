@@ -31,7 +31,9 @@
     "format:ts": "prettier --write \"./**/*.ts{,x}\"",
     "prepare": "bob build",
     "release": "semantic-release",
-    "commit": "git-cz"
+    "commit": "git-cz",
+    "claude:check": "node scripts/check-claude.mjs",
+    "claude:route": "node scripts/check-claude.mjs --route"
   },
   "keywords": [
     "react-native",

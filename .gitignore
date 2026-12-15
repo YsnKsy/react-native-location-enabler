@@ -61,3 +61,7 @@ lib/
 
 # tests
 /coverage/*
+# Claude Code (personal settings, worktrees, hand-off notes)
+.claude/settings.local.json
+.claude/worktrees/
+HANDOFF.md
