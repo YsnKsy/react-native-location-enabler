@@ -61,13 +61,13 @@ Review agents use one evidence vocabulary:
 
 Agent ownership is exclusive for the same finding:
 
-| Layer | Owner |
-|---|---|
-| Kotlin module behavior: lifecycle, threads, Play Services, events, Gradle of the library | `native-module-reviewer` |
-| Agreement of Kotlin ↔ types ↔ wrapper ↔ mock: signatures, payloads, constants, semver | `bridge-consistency-checker` |
-| Dependencies, lockfiles, Gradle versions and couplings | `dependency-reviewer` |
-| CI workflows, Dependabot and release automation | `ci-workflow-reviewer` |
-| README, CONTRIBUTING, TSDoc, examples | `docs-sync-reviewer` |
+| Layer                                                                                    | Owner                        |
+| ---------------------------------------------------------------------------------------- | ---------------------------- |
+| Kotlin module behavior: lifecycle, threads, Play Services, events, Gradle of the library | `native-module-reviewer`     |
+| Agreement of Kotlin ↔ types ↔ wrapper ↔ mock: signatures, payloads, constants, semver    | `bridge-consistency-checker` |
+| Dependencies, lockfiles, Gradle versions and couplings                                   | `dependency-reviewer`        |
+| CI workflows, Dependabot and release automation                                          | `ci-workflow-reviewer`       |
+| README, CONTRIBUTING, TSDoc, examples                                                    | `docs-sync-reviewer`         |
 
 An agent may mention hand-off scope, but must not duplicate an owner's
 finding.
@@ -85,16 +85,16 @@ reading the diff.
 reviewers the paths select. `yarn claude:check` checks that every reviewer
 named here exists in `.claude/agents/`.
 
-| Change | Paths | Reviewers | Also when | Required checks |
-|---|---|---|---|---|
-| Kotlin module | `android/src/**`, `android/build.gradle`, `android/gradle.properties` | `native-module-reviewer`, `bridge-consistency-checker` | | Kotlin compile (`/verify-android`), manual device checks when behavior changed |
-| Public TypeScript API | `src/types.ts`, `src/index.tsx`, `src/__mocks__/**` | `bridge-consistency-checker`, `docs-sync-reviewer` | | `yarn typescript`, `yarn test`, `yarn lint` |
-| Other TypeScript | `src/**` | | a public member, type or event changes → `bridge-consistency-checker` | `yarn typescript`, `yarn test`, `yarn lint` |
-| Example app | `example/src/**`, `example/index.tsx`, `example/android/**` | | build or linking of the module changes → `native-module-reviewer` | `/verify-android` |
-| Dependencies | `package.json`, `yarn.lock`, `example/package.json`, `example/yarn.lock`, `android/build.gradle`, `android/gradle.properties`, `example/android/build.gradle`, `example/android/gradle.properties`, `example/android/gradle/wrapper/**`, `example/android/app/build.gradle` | `dependency-reviewer` | | `yarn bootstrap`, `yarn test`, `yarn prepare`, Kotlin compile |
-| CI and release automation | `.github/**` | `ci-workflow-reviewer` | `release` block of `package.json` changed → `ci-workflow-reviewer` | `/pre-pr` |
-| Docs | `README.md`, `CONTRIBUTING.md` | `docs-sync-reviewer` | | `yarn format` (Prettier over Markdown) |
-| Claude config | `.claude/**`, `CLAUDE.md`, `AGENTS.md`, `.mcp.json`, `scripts/check-claude.mjs` | | | `yarn claude:check` |
+| Change                    | Paths                                                                                                                                                                                                                                                                       | Reviewers                                              | Also when                                                             | Required checks                                                                |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Kotlin module             | `android/src/**`, `android/build.gradle`, `android/gradle.properties`                                                                                                                                                                                                       | `native-module-reviewer`, `bridge-consistency-checker` |                                                                       | Kotlin compile (`/verify-android`), manual device checks when behavior changed |
+| Public TypeScript API     | `src/types.ts`, `src/index.tsx`, `src/__mocks__/**`                                                                                                                                                                                                                         | `bridge-consistency-checker`, `docs-sync-reviewer`     |                                                                       | `yarn typescript`, `yarn test`, `yarn lint`                                    |
+| Other TypeScript          | `src/**`                                                                                                                                                                                                                                                                    |                                                        | a public member, type or event changes → `bridge-consistency-checker` | `yarn typescript`, `yarn test`, `yarn lint`                                    |
+| Example app               | `example/src/**`, `example/index.tsx`, `example/android/**`                                                                                                                                                                                                                 |                                                        | build or linking of the module changes → `native-module-reviewer`     | `/verify-android`                                                              |
+| Dependencies              | `package.json`, `yarn.lock`, `example/package.json`, `example/yarn.lock`, `android/build.gradle`, `android/gradle.properties`, `example/android/build.gradle`, `example/android/gradle.properties`, `example/android/gradle/wrapper/**`, `example/android/app/build.gradle` | `dependency-reviewer`                                  |                                                                       | `yarn bootstrap`, `yarn test`, `yarn prepare`, Kotlin compile                  |
+| CI and release automation | `.github/**`                                                                                                                                                                                                                                                                | `ci-workflow-reviewer`                                 | `release` block of `package.json` changed → `ci-workflow-reviewer`    | `/pre-pr`                                                                      |
+| Docs                      | `README.md`, `CONTRIBUTING.md`                                                                                                                                                                                                                                              | `docs-sync-reviewer`                                   |                                                                       | `yarn format` (Prettier over Markdown)                                         |
+| Claude config             | `.claude/**`, `CLAUDE.md`, `AGENTS.md`, `.mcp.json`, `scripts/check-claude.mjs`                                                                                                                                                                                             |                                                        |                                                                       | `yarn claude:check`                                                            |
 
 ## Implementation agents
 

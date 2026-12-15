@@ -49,6 +49,7 @@ change exposes it, and say so.
 ## Checklist
 
 **Lifecycle and nullability**
+
 - `currentActivity` read once into a local and null-checked; no `!!` on
   it, including inside Play Services callbacks that run later (the
   activity may be gone by then).
@@ -58,6 +59,7 @@ change exposes it, and say so.
   handled without crashing and with a result to JS.
 
 **Threads**
+
 - `@ReactMethod` runs on the native modules thread; `Task` listeners on
   the main thread. Flag blocking work on either (`runBlocking`, `Tasks.await`
   on the main thread, network or disk).
@@ -69,6 +71,7 @@ change exposes it, and say so.
   overlapping calls is a finding when the scenario is real.
 
 **Events and results**
+
 - One `WritableMap` per emission (a map is consumed when emitted; reuse
   across two listeners or two emissions throws).
 - `onActivityResult`: filtered by the module's request code before
@@ -82,6 +85,7 @@ change exposes it, and say so.
 - No `println`/`Log` of anything beyond the module's own state.
 
 **Play Services and Android versions**
+
 - `LocationRequest` / `LocationSettingsRequest` APIs exist in the
   `playServicesLocationVersion` range the module accepts; a replacement
   of a deprecated API keeps the behavior (priority mapping, `setAlwaysShow`,
@@ -92,6 +96,7 @@ change exposes it, and say so.
   the settings check; flag one added without reason.
 
 **Build**
+
 - `android/build.gradle` keeps the `getExtOrDefault` overrides, Java 1.8
   target, and no repository or dynamic version that breaks host builds
   (`jcenter()` is read-only since 2021: a new dependency only there will
