@@ -108,6 +108,13 @@
     "react": "*",
     "react-native": ">=0.73"
   },
+  "resolutions": {
+    "**/execa/cross-spawn": "^7.1.2",
+    "**/test-exclude/minimatch": "^3.1.5",
+    "**/eslint-plugin-react/minimatch": "^3.1.5",
+    "**/cz-conventional-changelog/minimatch": "^3.1.5",
+    "**/@babel/helper-compilation-targets/browserslist": "^4.28.7"
+  },
   "jest": {
     "preset": "@react-native/jest-preset",
     "modulePathIgnorePatterns": [
