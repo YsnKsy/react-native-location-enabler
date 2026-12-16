@@ -35,7 +35,7 @@ selects the concrete-diff reviews from the routing table in
   Conventions); say so.
 - Never edit `lib/` or lockfiles; dependencies change through `/bump-deps`.
 - The published code must work on every React Native the peer range
-  accepts (>= 0.71): no API newer than 0.71 in `src/` without a guard.
+  accepts (>= 0.73): no API newer than 0.73 in `src/` without a guard.
 
 Implement the smallest complete change, add or update a focused test in
 `src/__tests__/`, run the narrowest relevant command (`yarn test <file>`,
