@@ -125,9 +125,10 @@ class LocationEnablerModule(reactContext: ReactApplicationContext) :
           settle(promise, false)
           return@addOnFailureListener
         }
-        // A dialog whose activity is gone will never report back: release its callers.
+        // A dialog whose activity is finishing will never report back: release its callers.
+        // A recreated activity (destroyed, not finishing) still receives the result.
         val shownBy = dialogActivity?.get()
-        if (pendingResolutions.get().isNotEmpty() && (shownBy == null || shownBy.isDestroyed)) {
+        if (pendingResolutions.get().isNotEmpty() && shownBy != null && shownBy.isFinishing) {
           Log.w(NAME, "requestResolutionSettings: the previous dialog's result was lost")
           settle(takePendingResolutions().map { it.promise }, false)
         }
@@ -211,8 +212,9 @@ class LocationEnablerModule(reactContext: ReactApplicationContext) :
 
   private fun settle(promise: Promise, locationEnabled: Boolean) = settle(listOf(promise), locationEnabled)
 
-  /** Resolves [promises] and emits the event once with the same value. */
+  /** Resolves [promises] and emits the event once with the same value; nothing when empty. */
   private fun settle(promises: List<Promise>, locationEnabled: Boolean) {
+    if (promises.isEmpty()) return
     promises.forEach { it.resolve(locationEnabled) }
     if (!reactApplicationContext.hasActiveReactInstance()) return
     val payload = Arguments.createMap().apply { putBoolean("locationEnabled", locationEnabled) }
