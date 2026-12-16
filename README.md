@@ -152,7 +152,7 @@ Resolves whether the device's settings satisfy `config`. Also emits `onChangeLoc
 
 ### `requestResolutionSettings(config): Promise<boolean>`
 
-Shows Play Services' dialog to turn on the settings `config` needs. Resolves `true` at once when they are already on, otherwise with the user's choice; `false` when the dialog is declined or cannot be shown. A call made while the dialog is shown does not open a second one: it resolves with the same choice. Also emits `onChangeLocationSettings`.
+Shows Play Services' dialog to turn on the settings `config` needs. Resolves `true` at once when they are already on, otherwise with the user's choice; `false` when the dialog is declined or cannot be shown. A call made while the dialog is shown does not open a second one: it resolves with the same choice (call `checkSettings` afterwards if its config differs). Also emits `onChangeLocationSettings`.
 
 ### `addListener(listener, context?): { remove() }`
 
