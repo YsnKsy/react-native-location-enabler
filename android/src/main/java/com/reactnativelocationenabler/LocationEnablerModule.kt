@@ -43,7 +43,7 @@ class LocationEnablerModule(reactContext: ReactApplicationContext) :
       // Nobody waits (a dialog started before a JS reload, or another user of code 29).
       val pending = takePendingResolutions()
       if (pending.isEmpty()) return
-      settleResolutions(pending, resultCode == Activity.RESULT_OK)
+      settleResolutions(pending, resultCode == Activity.RESULT_OK, activity)
     }
   }
 
@@ -193,15 +193,11 @@ class LocationEnablerModule(reactContext: ReactApplicationContext) :
    * The dialog closed: the caller that opened it gets the user's choice; a caller that waited
    * with its own config gets whether that config is now satisfied (no second dialog).
    */
-  private fun settleResolutions(pending: List<PendingResolution>, accepted: Boolean) {
+  private fun settleResolutions(pending: List<PendingResolution>, accepted: Boolean, activity: Activity) {
     settle(pending.first().promise, accepted)
     val waiters = pending.drop(1)
     if (waiters.isEmpty()) return
-    val activity = reactApplicationContext.currentActivity
-    if (activity == null) {
-      settle(waiters.map { it.promise }, false)
-      return
-    }
+    // The activity receiving the result: a recreated one is not RN's currentActivity yet.
     val client = LocationServices.getSettingsClient(activity)
     waiters.forEach { waiter ->
       client.checkLocationSettings(waiter.request)
