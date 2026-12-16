@@ -2,13 +2,20 @@
   "name": "react-native-location-enabler",
   "version": "4.1.1",
   "description": "Makes it easy for a React Native app to ensure that the Android device's system settings (GPS, Wi-Fi scanning, BLE) are properly configured for the app's location needs, and to show Google Play Services' dialog to turn them on.",
-  "main": "./lib/module/index.js",
-  "types": "./lib/typescript/src/index.d.ts",
+  "main": "./lib/commonjs/index.js",
+  "module": "./lib/module/index.js",
+  "types": "./lib/typescript/commonjs/src/index.d.ts",
   "exports": {
     ".": {
       "react-native-location-enabler-source": "./src/index.tsx",
-      "types": "./lib/typescript/src/index.d.ts",
-      "default": "./lib/module/index.js"
+      "import": {
+        "types": "./lib/typescript/module/src/index.d.ts",
+        "default": "./lib/module/index.js"
+      },
+      "require": {
+        "types": "./lib/typescript/commonjs/src/index.d.ts",
+        "default": "./lib/commonjs/index.js"
+      }
     },
     "./package.json": "./package.json"
   },
@@ -65,9 +72,6 @@
   "publishConfig": {
     "registry": "https://registry.npmjs.org/"
   },
-  "engines": {
-    "node": ">= 22.14.0"
-  },
   "devDependencies": {
     "@babel/core": "^7.25.2",
     "@commitlint/cli": "^21.3.0",
@@ -102,7 +106,7 @@
   },
   "peerDependencies": {
     "react": "*",
-    "react-native": ">=0.71"
+    "react-native": ">=0.73"
   },
   "jest": {
     "preset": "@react-native/jest-preset",
@@ -127,6 +131,12 @@
     "source": "src",
     "output": "lib",
     "targets": [
+      [
+        "commonjs",
+        {
+          "esm": true
+        }
+      ],
       [
         "module",
         {
