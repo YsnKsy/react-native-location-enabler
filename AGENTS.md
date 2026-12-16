@@ -52,7 +52,7 @@ android/src/main/java/com/reactnativelocationenabler/
   LocationEnablerModule.kt    @ReactMethod checkSettings / requestResolutionSettings,
                               getConstants() (PRIORITIES), event onChangeLocationSettings
   LocationEnablerPackage.kt   ReactPackage registration
-example/           demo app (RN 0.88, Kotlin, New Architecture; Android only) using the
+example/           demo app (RN 0.89, Kotlin, New Architecture; Android only) using the
                    library from source (react-native.config.js, react-native-monorepo-config)
 ```
 
