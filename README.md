@@ -20,8 +20,8 @@ This package makes it easy for a React Native app to ensure that the Android dev
 
 ## Requirements
 
-- React Native **0.71** or newer (Old and New Architecture; on the New Architecture the module runs through the interop layer).
-- Android `minSdkVersion` **24**, Google Play Services on the device.
+- React Native **0.73** or newer (Old and New Architecture; on the New Architecture the module runs through the interop layer). The app's Android build needs the Kotlin Gradle plugin and JDK 17, as React Native 0.73+ templates have.
+- Android `minSdkVersion` **24**, `play-services-location` **21.0.0** or newer (21.3.0 by default), Google Play Services on the device.
 - **Android only.** On iOS the module does nothing: the methods resolve `false`, listeners never fire, and the hook keeps its initial value.
 
 ## Installation
@@ -103,7 +103,7 @@ checkSettings({});
 subscription.remove();
 ```
 
-The default export (`import LocationEnabler from 'react-native-location-enabler'`) has the same members as the named exports. With CommonJS `require`, use `require('react-native-location-enabler').default` or the named exports.
+The default export (`import LocationEnabler from 'react-native-location-enabler'`) has the same members as the named exports. With CommonJS `require` (the package ships CommonJS and ES module builds), use `require('react-native-location-enabler').default` or the named exports.
 
 ### Example app
 
@@ -152,7 +152,7 @@ Resolves whether the device's settings satisfy `config`. Also emits `onChangeLoc
 
 ### `requestResolutionSettings(config): Promise<boolean>`
 
-Shows Play Services' dialog to turn on the settings `config` needs. Resolves `true` at once when they are already on, otherwise with the user's choice; `false` when the dialog is declined or cannot be shown. Also emits `onChangeLocationSettings`.
+Shows Play Services' dialog to turn on the settings `config` needs. Resolves `true` at once when they are already on, otherwise with the user's choice; `false` when the dialog is declined or cannot be shown. A call made while the dialog is shown does not open a second one: it resolves with the same choice. Also emits `onChangeLocationSettings`.
 
 ### `addListener(listener, context?): { remove() }`
 
@@ -166,10 +166,10 @@ Like `addListener`, removed after the first event.
 
 ## Migrating from 4.x to 5.0
 
-- React Native 0.71+ and `minSdkVersion` 24 are required. Remove any `kotlinVersion`, `gradelVersion` or `kotlinCoroutinesVersion` you set for this library: it now uses your app's versions.
+- React Native 0.73+, `minSdkVersion` 24 and `play-services-location` 21+ are required. Remove any `kotlinVersion`, `gradelVersion` or `kotlinCoroutinesVersion` you set for this library: it now uses your app's versions.
 - `checkSettings` and `requestResolutionSettings` return a `Promise<boolean>`; the event is still emitted. `requestResolution` from the hook returns that promise too.
 - `requestResolutionSettings` now always answers: `true` when the settings are already on, `false` when they cannot be resolved (4.x emitted nothing in these cases).
-- The hook no longer stops listening once location is enabled: it follows later changes and checks again when the app returns to the foreground. An `initial` value of `false` is kept (4.x turned it into `undefined`).
+- The hook no longer stops updating once location is enabled: it checks again when its config changes and each time the app returns to the foreground. An `initial` value of `false` is kept (4.x turned it into `undefined`).
 - On iOS, importing the package no longer crashes and `addListener` / `once` return an object with `remove()`.
 - Named exports are available next to the default export.
 
