@@ -54,10 +54,11 @@ changed, say so and stop.
    release commit and tag, `issues`/`pull-requests: write` for
    semantic-release comments, `id-token: write` if moving to npm trusted
    publishing with provenance). Secrets passed through `env:` to the one
-   step that needs them, never inline in `run:` (the current
-   `NPM_TOKEN=${{ secrets.NPM_TOKEN }} … yarn release` expands into the
-   script: note it when the release step changes), never to a step that
-   runs PR code.
+   step that needs them, never inline in `run:`, never to a step that
+   runs PR code. The release step calls `./node_modules/.bin/semantic-release`
+   directly: through `yarn release`, Yarn's `npm_package_keywords_*` /
+   `npm_package_author_*` match semantic-release's secret pattern and mask
+   those values as `[secure]` in the notes (a finding if reintroduced).
 3. **Pinning**: third-party `uses:` pinned to a full 40-hex SHA with a
    version comment; a tag is a finding, blocking in the release job. A
    changed SHA must match its comment (`gh api repos/<o>/<r>/git/ref/tags/<t>`,
@@ -67,7 +68,7 @@ changed, say so and stop.
 4. **Injection**: `${{ github.event.* }}`, `github.head_ref`, titles or
    branch names inside `run:` must go through `env:` and be quoted.
 5. **Release path**: the published tarball is the one built and tested in
-   the same job (`yarn prepare` before `yarn release`); semantic-release
+   the same job (`yarn bob build` before semantic-release); semantic-release
    `@semantic-release/git` assets list files that exist
    (`android/app/build.gradle` does not exist in this repository: report
    if the change relies on it); release rules match AGENTS.md.

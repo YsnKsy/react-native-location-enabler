@@ -37,8 +37,9 @@ example app (`example/android`), which needs `yarn bootstrap` first and a
 JDK 17–21 (Gradle 9). CI (`.github/workflows/pull-request.yaml`) runs
 `yarn format:check`, `yarn lint`, `yarn typescript`, `yarn test`,
 `yarn bob build` on Node 22/24, and compiles the Kotlin module through the
-example (JDK 17). `yarn release`
-(semantic-release) runs only in `.github/workflows/release.yaml`.
+example (JDK 17). semantic-release runs only in
+`.github/workflows/release.yaml`, called directly rather than through
+`yarn release` (see Known pitfalls).
 
 ## Architecture
 
@@ -125,6 +126,15 @@ Kotlin → types → wrapper → mock → tests → docs, one commit per layer
   (`"!**/__mocks__"` in `package.json` `files`): it serves this
   repository's tests only.
 - `.prettierignore` skips `android/`, `ios/` and `package.json`.
+- semantic-release masks as `[secure]` the value of every environment
+  variable whose name contains `key`, `auth`, `token`, `secret`…; run
+  through Yarn, that includes `npm_package_keywords_*` and
+  `npm_package_author_*`, which masked "android", "location" and the
+  author URL in the 5.0.0 notes. Hence the workflow runs
+  `./node_modules/.bin/semantic-release`, not `yarn release`.
+- The release commit and its tag are pushed before `npm publish`: if the
+  publish fails, the tag exists and the next run will not publish that
+  version again. Publish it by hand from the tag (`/release`, recovery).
 
 ## Conventions
 

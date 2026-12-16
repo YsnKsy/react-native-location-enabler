@@ -2,8 +2,8 @@
 
 [![GitHub version](https://badge.fury.io/gh/YsnKsy%2Freact-native-location-enabler.svg)](https://github.com/YsnKsy/react-native-location-enabler)
 [![npm version](https://badge.fury.io/js/react-native-location-enabler.svg)](https://www.npmjs.com/package/react-native-location-enabler/)
-![Last Release](https://github.com/YsnKsy/react-native-location-enabler/workflows/Release/badge.svg)
-![Pull Request](https://github.com/YsnKsy/react-native-location-enabler/workflows/Pull%20Request/badge.svg)
+[![Release](https://github.com/YsnKsy/react-native-location-enabler/actions/workflows/release.yaml/badge.svg?branch=master)](https://github.com/YsnKsy/react-native-location-enabler/actions/workflows/release.yaml)
+[![Pull Request](https://github.com/YsnKsy/react-native-location-enabler/actions/workflows/pull-request.yaml/badge.svg)](https://github.com/YsnKsy/react-native-location-enabler/actions/workflows/pull-request.yaml)
 [![GitHub issues](https://img.shields.io/github/issues/YsnKsy/react-native-location-enabler)](https://github.com/YsnKsy/react-native-location-enabler/issues)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](https://github.com/YsnKsy/react-native-location-enabler/blob/master/CONTRIBUTING.md)
 
@@ -39,6 +39,7 @@ Autolinking does the rest: no Gradle change is needed. The build uses your app's
 ### Hook
 
 ```tsx
+import { Button, View } from 'react-native';
 import { PRIORITIES, useLocationSettings } from 'react-native-location-enabler';
 
 const App = () => {
@@ -80,9 +81,10 @@ import {
 
 const config = { priority: PRIORITIES.HIGH_ACCURACY, alwaysShow: true };
 
-if (!(await checkSettings(config))) {
+async function ensureLocationSettings(): Promise<boolean> {
+  if (await checkSettings(config)) return true;
   // Shows Play Services' dialog; resolves with the user's choice.
-  const enabled = await requestResolutionSettings(config);
+  return requestResolutionSettings(config);
 }
 ```
 
@@ -148,11 +150,11 @@ Quality of service of the location request the settings are checked against; the
 
 ### `checkSettings(config): Promise<boolean>`
 
-Resolves whether the device's settings satisfy `config`; `false` when `config` is invalid (a value of the wrong type, a priority that is not one of `PRIORITIES`). Also emits `onChangeLocationSettings`.
+Resolves whether the device's settings satisfy `config`; `false` when the app has no current activity or `config` is invalid (a value of the wrong type, a priority that is not one of `PRIORITIES`). Also emits `onChangeLocationSettings`.
 
 ### `requestResolutionSettings(config): Promise<boolean>`
 
-Shows Play Services' dialog to turn on the settings `config` needs. Resolves `true` at once when they are already on, otherwise with the user's choice; `false` when the dialog is declined, cannot be shown, its activity goes away before answering, or `config` is invalid. A call made while the dialog is shown does not open a second one: once the dialog closes, it resolves with whether its own `config` is then satisfied. Also emits `onChangeLocationSettings`.
+Shows Play Services' dialog to turn on the settings `config` needs. Resolves `true` at once when they are already on, otherwise with the user's choice; `false` when there is no current activity, the dialog is declined or cannot be shown, its activity goes away before answering, or `config` is invalid. A call made while the dialog is shown does not open a second one: once the dialog closes, it resolves with whether its own `config` is then satisfied. Also emits `onChangeLocationSettings`.
 
 ### `addListener(listener, context?): { remove() }`
 
@@ -164,13 +166,14 @@ Like `addListener`, removed after the first event.
 
 ### Types
 
-`Config`, `Priority` (enum, same values as `PRIORITIES`), `Priorities`, `Listener`, `Subscription` (`{ remove() }`), `LocationStatus` (`boolean | undefined`) and `LocationSettings` (the hook's tuple) are exported for TypeScript.
+`Config`, `Priority` (enum, same values as `PRIORITIES`), `Priorities`, `Listener`, `Subscription` (`{ remove() }`), `LocationStatus` (`boolean | undefined`), `LocationSettings` (the hook's tuple) and `LocationEnablerType` (the shape of the default export) are exported for TypeScript.
 
 ---
 
 ## Migrating from 4.x to 5.0
 
 - React Native 0.73+, `minSdkVersion` 24 and `play-services-location` 21+ are required. Remove any `kotlinVersion`, `gradelVersion` or `kotlinCoroutinesVersion` you set for this library: it now uses your app's versions.
+- The config is read on each call: a key you leave out takes its default (`BALANCED_POWER_ACCURACY`, `false`, `false`), not the value of an earlier call (4.x kept the last values it received).
 - `checkSettings` and `requestResolutionSettings` return a `Promise<boolean>`; the event is still emitted. `requestResolution` from the hook returns that promise too.
 - `requestResolutionSettings` now always answers: `true` when the settings are already on, `false` when they cannot be resolved (4.x emitted nothing in these cases).
 - The hook no longer stops updating once location is enabled: it checks again when its config changes and each time the app returns to the foreground. An `initial` value of `false` is kept (4.x turned it into `undefined`).
