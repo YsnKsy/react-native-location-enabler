@@ -17,19 +17,22 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.LocationSettingsRequest
 import com.google.android.gms.location.Priority
+import java.util.concurrent.atomic.AtomicReference
 
 class LocationEnablerModule(reactContext: ReactApplicationContext) :
   ReactContextBaseJavaModule(reactContext) {
 
-  /** Promise of the resolution dialog being shown, resolved in onActivityResult. */
-  private var pendingResolution: Promise? = null
+  /**
+   * Callers waiting for the resolution dialog being shown (empty when none is shown); all of
+   * them get the user's choice in onActivityResult. Swapped atomically: invalidate() may run
+   * on another thread than the main-thread Play Services callbacks.
+   */
+  private val pendingResolutions = AtomicReference<List<Promise>>(emptyList())
 
   private val activityEventListener = object : BaseActivityEventListener() {
     override fun onActivityResult(activity: Activity, requestCode: Int, resultCode: Int, data: Intent?) {
       if (requestCode != REQUEST_TURN_DEVICE_LOCATION_ON) return
-      val promise = pendingResolution
-      pendingResolution = null
-      settle(promise, resultCode == Activity.RESULT_OK)
+      settle(pendingResolutions.getAndSet(emptyList()), resultCode == Activity.RESULT_OK)
     }
   }
 
@@ -39,6 +42,8 @@ class LocationEnablerModule(reactContext: ReactApplicationContext) :
 
   override fun getName(): String = NAME
 
+  // Kept for apps reading NativeModules.LocationEnabler directly: the JS wrapper's PRIORITIES
+  // (src/types.ts, the source of truth) holds the same values.
   override fun getConstants(): Map<String, Any> = mapOf(
     "HIGH_ACCURACY" to Priority.PRIORITY_HIGH_ACCURACY,
     "BALANCED_POWER_ACCURACY" to Priority.PRIORITY_BALANCED_POWER_ACCURACY,
@@ -82,15 +87,21 @@ class LocationEnablerModule(reactContext: ReactApplicationContext) :
           settle(promise, false)
           return@addOnFailureListener
         }
-        // Only one dialog at a time: an earlier caller still waiting gets `false`.
-        pendingResolution?.resolve(false)
-        pendingResolution = promise
+        // The activity may have gone while the settings were being checked.
+        val current = reactApplicationContext.currentActivity
+        if (current == null || current.isFinishing || current.isDestroyed) {
+          Log.w(NAME, "requestResolutionSettings: no activity to show the dialog")
+          settle(promise, false)
+          return@addOnFailureListener
+        }
+        // One dialog at a time: a caller arriving while it is shown waits for its result.
+        val alreadyShown = pendingResolutions.getAndUpdate { it + promise }.isNotEmpty()
+        if (alreadyShown) return@addOnFailureListener
         try {
-          exception.startResolutionForResult(activity, REQUEST_TURN_DEVICE_LOCATION_ON)
+          exception.startResolutionForResult(current, REQUEST_TURN_DEVICE_LOCATION_ON)
         } catch (e: IntentSender.SendIntentException) {
           Log.e(NAME, "requestResolutionSettings: cannot start the resolution", e)
-          pendingResolution = null
-          settle(promise, false)
+          settle(pendingResolutions.getAndSet(emptyList()), false)
         }
       }
   }
@@ -104,16 +115,17 @@ class LocationEnablerModule(reactContext: ReactApplicationContext) :
 
   override fun invalidate() {
     reactApplicationContext.removeActivityEventListener(activityEventListener)
-    pendingResolution?.resolve(false)
-    pendingResolution = null
+    // Tearing down: resolve the waiting callers without emitting to a dying JS runtime.
+    pendingResolutions.getAndSet(emptyList()).forEach { it.resolve(false) }
     super.invalidate()
   }
 
   private fun buildSettingsRequest(config: ReadableMap): LocationSettingsRequest {
-    val priority =
-      if (config.hasKey("priority")) config.getInt("priority") else Priority.PRIORITY_BALANCED_POWER_ACCURACY
-    val alwaysShow = config.hasKey("alwaysShow") && config.getBoolean("alwaysShow")
-    val needBle = config.hasKey("needBle") && config.getBoolean("needBle")
+    // A key that is absent or null (`undefined`/`null` in JS) takes its default.
+    fun has(key: String) = config.hasKey(key) && !config.isNull(key)
+    val priority = if (has("priority")) config.getInt("priority") else Priority.PRIORITY_BALANCED_POWER_ACCURACY
+    val alwaysShow = has("alwaysShow") && config.getBoolean("alwaysShow")
+    val needBle = has("needBle") && config.getBoolean("needBle")
     val locationRequest = LocationRequest.Builder(priority, LOCATION_INTERVAL_MS).build()
     return LocationSettingsRequest.Builder()
       .addLocationRequest(locationRequest)
@@ -122,9 +134,11 @@ class LocationEnablerModule(reactContext: ReactApplicationContext) :
       .build()
   }
 
-  /** Resolves [promise] (when given) and emits the event with the same value. */
-  private fun settle(promise: Promise?, locationEnabled: Boolean) {
-    promise?.resolve(locationEnabled)
+  private fun settle(promise: Promise, locationEnabled: Boolean) = settle(listOf(promise), locationEnabled)
+
+  /** Resolves [promises] and emits the event once with the same value. */
+  private fun settle(promises: List<Promise>, locationEnabled: Boolean) {
+    promises.forEach { it.resolve(locationEnabled) }
     if (!reactApplicationContext.hasActiveReactInstance()) return
     val payload = Arguments.createMap().apply { putBoolean("locationEnabled", locationEnabled) }
     reactApplicationContext
