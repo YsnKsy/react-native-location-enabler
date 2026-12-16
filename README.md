@@ -21,7 +21,7 @@ This package makes it easy for a React Native app to ensure that the Android dev
 ## Requirements
 
 - React Native **0.73** or newer (Old and New Architecture; on the New Architecture the module runs through the interop layer). The app's Android build needs the Kotlin Gradle plugin and JDK 17, as React Native 0.73+ templates have.
-- Android `minSdkVersion` **24**, `play-services-location` **21.0.0** or newer (21.3.0 by default), Google Play Services on the device.
+- Android `minSdkVersion` **24**, `play-services-location` **21.0.0** or newer (21.4.0 by default), Google Play Services on the device.
 - **Android only.** On iOS the module does nothing: the methods resolve `false`, listeners never fire, and the hook keeps its initial value.
 
 ## Installation
@@ -30,7 +30,7 @@ This package makes it easy for a React Native app to ensure that the Android dev
 yarn add react-native-location-enabler
 ```
 
-Autolinking does the rest: no Gradle change is needed. The build uses your app's Android Gradle Plugin, Kotlin and React Native versions. To override the defaults (`compileSdkVersion` 35, `targetSdkVersion` 35, `minSdkVersion` 24, `playServicesLocationVersion` 21.3.0), set them in `ext` of your app's `android/build.gradle`.
+Autolinking does the rest: no Gradle change is needed. The build uses your app's Android Gradle Plugin, Kotlin and React Native versions. To override the defaults (`compileSdkVersion` 35, `targetSdkVersion` 35, `minSdkVersion` 24, `playServicesLocationVersion` 21.4.0), set them in `ext` of your app's `android/build.gradle`.
 
 ---
 
