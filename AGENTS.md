@@ -24,7 +24,7 @@ yarn test src/__tests__/wrapper.test.tsx # one file;  add -t '<name>' for one te
 yarn typescript                        # tsc --noEmit
 yarn lint                              # ESLint 9 flat config + Prettier (yarn lint --fix)
 yarn format                            # Prettier --write; CI runs yarn format:check
-yarn bob build                         # lib/ (module ESM, typescript); `yarn prepare` also installs husky
+yarn bob build                         # lib/ (commonjs + module ESM, typescript); `yarn prepare` also installs husky
 yarn claude:check                      # .claude/ agents, skills, hooks and routing table
 
 yarn example start                     # Metro for the example app
@@ -67,7 +67,8 @@ example/           demo app (RN 0.88, Kotlin, New Architecture; Android only) us
   and `requestResolutionSettings` take a `Promise` and call `settle()`,
   which resolves it and emits the same value through
   `RCTDeviceEventEmitter`. The dialog's result arrives in
-  `onActivityResult` (request code 29) for the `pendingResolution` promise;
+  `onActivityResult` (request code 29) for every promise in
+  `pendingResolutions` (one dialog at a time; later callers wait for it);
   every path settles (already on → `true`, not resolvable → `false`).
 - **Legacy bridge module**: `@ReactMethod`s plus empty `addListener` /
   `removeListeners` (needed by `NativeEventEmitter`); on the New
@@ -115,7 +116,9 @@ Kotlin → types → wrapper → mock → tests → docs, one commit per layer
   regenerating the example from `create-react-native-library` (vanilla
   example) rather than editing its Gradle files by hand.
 - Yarn 1 without workspaces (a workspace root must be `private`, which
-  would block publishing): root and example keep separate lockfiles.
+  would block publishing): root and example keep separate lockfiles, and
+  `example/metro.config.js` passes `workspaces: []` to
+  `react-native-monorepo-config` (it finds the library by the root's name).
 - TypeScript 6 includes no `@types` by default: `tsconfig.json` lists
   `types: ["jest", "node"]`.
 - `src/__mocks__/` is excluded from the published package
