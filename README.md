@@ -21,7 +21,7 @@ This package makes it easy for a React Native app to ensure that the Android dev
 ## Requirements
 
 - React Native **0.73** or newer (Old and New Architecture; on the New Architecture the module runs through the interop layer). The app's Android build needs the Kotlin Gradle plugin and JDK 17, as React Native 0.73+ templates have.
-- Android `minSdkVersion` **24**, `play-services-location` **21.0.0** or newer (21.4.0 by default), Google Play Services on the device.
+- Android `minSdkVersion` **24** (React Native 0.73–0.75 templates set 21 or 23: raise it), `play-services-location` **21.0.0** or newer (21.4.0 by default), Google Play Services on the device.
 - **Android only.** On iOS the module does nothing: the methods resolve `false`, listeners never fire, and the hook keeps its initial value.
 
 ## Installation
@@ -30,7 +30,7 @@ This package makes it easy for a React Native app to ensure that the Android dev
 yarn add react-native-location-enabler
 ```
 
-Autolinking does the rest: no Gradle change is needed. The build uses your app's Android Gradle Plugin, Kotlin and React Native versions. To override the defaults (`compileSdkVersion` 35, `targetSdkVersion` 35, `minSdkVersion` 24, `playServicesLocationVersion` 21.4.0), set them in `ext` of your app's `android/build.gradle`.
+Autolinking does the rest: no Gradle change is needed. The build uses your app's Android Gradle Plugin, Kotlin and React Native versions. The library reads `compileSdkVersion`, `targetSdkVersion`, `minSdkVersion` and `playServicesLocationVersion` from `ext` of your app's `android/build.gradle`; the defaults (35, 35, 24, 21.4.0) apply only to the keys your app does not set.
 
 ---
 
@@ -144,15 +144,15 @@ Quality of service of the location request the settings are checked against; the
 ### `useLocationSettings(config, initial?): [enabled, requestResolution]`
 
 - `enabled: boolean | undefined`: whether the settings satisfy `config`; `undefined` (or `initial`) until known.
-- `requestResolution(): Promise<boolean>`: shows the dialog, resolves with the result and updates `enabled`.
+- `requestResolution(): Promise<boolean>`: shows the dialog, resolves with the result and updates `enabled` (unless `config` changed meanwhile: the new config's check sets it).
 
 ### `checkSettings(config): Promise<boolean>`
 
-Resolves whether the device's settings satisfy `config`. Also emits `onChangeLocationSettings`.
+Resolves whether the device's settings satisfy `config`; `false` when `config` is invalid (a value of the wrong type, a priority that is not one of `PRIORITIES`). Also emits `onChangeLocationSettings`.
 
 ### `requestResolutionSettings(config): Promise<boolean>`
 
-Shows Play Services' dialog to turn on the settings `config` needs. Resolves `true` at once when they are already on, otherwise with the user's choice; `false` when the dialog is declined or cannot be shown. A call made while the dialog is shown does not open a second one: it resolves with the same choice (call `checkSettings` afterwards if its config differs). Also emits `onChangeLocationSettings`.
+Shows Play Services' dialog to turn on the settings `config` needs. Resolves `true` at once when they are already on, otherwise with the user's choice; `false` when the dialog is declined, cannot be shown, its activity goes away before answering, or `config` is invalid. A call made while the dialog is shown does not open a second one: once the dialog closes, it resolves with whether its own `config` is then satisfied. Also emits `onChangeLocationSettings`.
 
 ### `addListener(listener, context?): { remove() }`
 
@@ -161,6 +161,10 @@ Calls `listener({ locationEnabled })` each time `onChangeLocationSettings` is em
 ### `once(listener, context?): { remove() }`
 
 Like `addListener`, removed after the first event.
+
+### Types
+
+`Config`, `Priority` (enum, same values as `PRIORITIES`), `Priorities`, `Listener`, `Subscription` (`{ remove() }`), `LocationStatus` (`boolean | undefined`) and `LocationSettings` (the hook's tuple) are exported for TypeScript.
 
 ---
 
@@ -171,7 +175,10 @@ Like `addListener`, removed after the first event.
 - `requestResolutionSettings` now always answers: `true` when the settings are already on, `false` when they cannot be resolved (4.x emitted nothing in these cases).
 - The hook no longer stops updating once location is enabled: it checks again when its config changes and each time the app returns to the foreground. An `initial` value of `false` is kept (4.x turned it into `undefined`).
 - On iOS, importing the package no longer crashes and `addListener` / `once` return an object with `remove()`.
-- Named exports are available next to the default export.
+- Named exports are available next to the default export. The default export is no longer `NativeModules.LocationEnabler`: `getConstants()` and other native members are not on it (use `PRIORITIES`).
+- `addListener` / `once` return `{ remove() }` (`Subscription`) instead of `EmitterSubscription` on Android too: code typed against `EmitterSubscription` (`emitter`, `listener`) must use `remove()` only. `LocationSettings`' second element is `() => Promise<boolean>`.
+- The package ships CommonJS and ESM builds behind an `exports` map: deep imports into the package's `lib` or `src` folders are no longer supported.
+- The hook no longer updates from `onChangeLocationSettings` emitted by other callers; subscribe with `addListener` for that.
 
 ---
 
