@@ -13,6 +13,9 @@ const root = path.resolve(__dirname, '..');
 const config = withMetroConfig(getDefaultConfig(__dirname), {
   root,
   dirname: __dirname,
+  // The root is not a Yarn workspace (it must stay publishable); the library is
+  // found through the root package.json's name.
+  workspaces: [],
   conditions: ['react-native-location-enabler-source'],
 });
 
