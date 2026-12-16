@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AppState,
   NativeEventEmitter,
@@ -100,18 +100,20 @@ export function useLocationSettings(
 ): LocationSettings {
   const [enabled, setEnabled] = useState<LocationStatus>(initial);
   const { priority, alwaysShow, needBle } = config;
+  // Shared by the checks and requestResolution: only the latest request may set the status,
+  // so a result for a previous config (or after unmount) is dropped.
+  const latestRequest = useRef(0);
 
   useEffect(() => {
     if (!nativeModule) return undefined;
     const settings: Config = { priority, alwaysShow, needBle };
-    let active = true;
-    let latest = 0;
+    const requests = latestRequest;
 
     const check = () => {
-      const id = ++latest;
+      const id = ++requests.current;
       checkSettings(settings).then(
         (value) => {
-          if (active && id === latest) setEnabled(value);
+          if (id === requests.current) setEnabled(value);
         },
         () => {}
       );
@@ -124,21 +126,20 @@ export function useLocationSettings(
     });
 
     return () => {
-      active = false;
+      requests.current++;
       appState.remove();
     };
   }, [priority, alwaysShow, needBle]);
 
-  const requestResolution = useCallback(
-    () =>
-      requestResolutionSettings({ priority, alwaysShow, needBle }).then(
-        (value) => {
-          if (nativeModule) setEnabled(value);
-          return value;
-        }
-      ),
-    [priority, alwaysShow, needBle]
-  );
+  const requestResolution = useCallback(() => {
+    const id = ++latestRequest.current;
+    return requestResolutionSettings({ priority, alwaysShow, needBle }).then(
+      (value) => {
+        if (nativeModule && id === latestRequest.current) setEnabled(value);
+        return value;
+      }
+    );
+  }, [priority, alwaysShow, needBle]);
 
   return [enabled, requestResolution];
 }
