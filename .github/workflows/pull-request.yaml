@@ -4,6 +4,10 @@ on:
   pull_request:
     branches:
       - master
+  # Runs on master too, so setup-gradle saves its cache (it only writes on the default branch).
+  push:
+    branches:
+      - master
 
 permissions:
   contents: read
@@ -31,8 +35,10 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: yarn
 
+      # Same install as the release job (no install scripts): a dependency that needs one
+      # fails here, not during a release.
       - name: Install
-        run: yarn install --frozen-lockfile
+        run: yarn install --frozen-lockfile --ignore-scripts
 
       - name: Format
         run: yarn format:check

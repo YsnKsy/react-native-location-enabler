@@ -80,7 +80,8 @@ export interface LocationEnablerType {
   /**
    * Hook giving the device's location settings status (`true` / `false`, `undefined` until
    * known) and a function that shows the dialog to turn them on. The status is checked again
-   * when the app comes back to the foreground.
+   * when the app comes back to the foreground. The latest request sets the status: the answer
+   * of a dialog shown for a previous `config` does not overwrite the current config's status.
    *
    * @param config - settings the app needs
    * @param initial - status to start with before the first check
@@ -93,7 +94,8 @@ export interface LocationEnablerType {
 
   /**
    * Checks whether the device's location settings satisfy `config`.
-   * Also emits `onChangeLocationSettings` with the same value. Resolves `false` on iOS.
+   * Also emits `onChangeLocationSettings` with the same value. Resolves `false` on iOS and
+   * when `config` is invalid (a value of the wrong type, a priority not in {@link Priority}).
    *
    * @param config - settings the app needs
    * @returns whether the settings are satisfied
@@ -103,16 +105,16 @@ export interface LocationEnablerType {
   /**
    * Shows Play Services' dialog where the user can turn location on, when the settings can be
    * resolved. Resolves `true` at once if they are already satisfied, otherwise with the user's
-   * choice (`false` when the dialog is declined or cannot be shown). Also emits
-   * `onChangeLocationSettings`. Resolves `false` on iOS.
+   * choice (`false` when the dialog is declined, cannot be shown, or its activity goes away
+   * before answering). Also emits `onChangeLocationSettings`. Resolves `false` on iOS and when
+   * `config` is invalid.
    *
-   * A call made while the dialog is shown does not open a second one: it resolves with the
-   * user's choice in that dialog, which was built from the first caller's config. Call
-   * {@link checkSettings} afterwards when a different config must be confirmed.
+   * A call made while the dialog is shown, whose settings also need the dialog, does not open
+   * a second one: once the dialog closes, it resolves with whether its own `config` is then
+   * satisfied.
    *
    * @param config - settings the app needs
-   * @returns whether the settings are satisfied after the dialog, or the user's choice in a
-   * dialog that was already shown
+   * @returns whether the settings are satisfied after the dialog
    */
   requestResolutionSettings(config: Config): Promise<boolean>;
 

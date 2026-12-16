@@ -16,6 +16,8 @@ updates:
       example:
         patterns: ['*']
 
+  # Best effort: play-services-location's version comes from android/gradle.properties
+  # through getExtOrDefault, which Dependabot may not follow; /bump-deps bumps it by hand.
   - package-ecosystem: gradle
     directory: /android
     schedule:

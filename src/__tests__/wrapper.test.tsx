@@ -179,4 +179,33 @@ describe('on Android', () => {
     expect(choice).toBe(true);
     expect(result.current[0]).toBe(true);
   });
+
+  test("a requestResolution of a previous config does not overwrite the new config's status", async () => {
+    const native = fakeNative(false);
+    const { lib } = load('android', native);
+    let answerDialog!: (value: boolean) => void;
+    native.requestResolutionSettings.mockReturnValue(
+      new Promise<boolean>((resolve) => {
+        answerDialog = resolve;
+      })
+    );
+    const { result, rerender } = await renderHook(
+      ({ priority }: { priority: number }) =>
+        lib.useLocationSettings({ priority }),
+      { initialProps: { priority: 102 } }
+    );
+    await waitFor(() => expect(result.current[0]).toBe(false));
+
+    let choice: Promise<boolean> | undefined;
+    await act(async () => {
+      choice = result.current[1]();
+    });
+    // The config changes while the dialog is shown; its check says `false`.
+    await rerender({ priority: 100 });
+    await waitFor(() => expect(native.checkSettings).toHaveBeenCalledTimes(2));
+
+    await act(async () => answerDialog(true));
+    await expect(choice).resolves.toBe(true);
+    expect(result.current[0]).toBe(false);
+  });
 });
