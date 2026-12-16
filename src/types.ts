@@ -1,5 +1,7 @@
-import type { EmitterSubscription } from 'react-native';
-
+/**
+ * Quality of service of the location request the settings are checked against.
+ * The values are Play Services' `Priority` constants.
+ */
 export enum Priority {
   HIGH_ACCURACY = 100,
   BALANCED_POWER_ACCURACY = 102,
@@ -30,12 +32,16 @@ export type Priorities = {
 };
 
 export type Config = {
+  /**
+   * Accuracy the app needs. Defaults to `BALANCED_POWER_ACCURACY`.
+   */
   priority?: Priority;
 
   /**
    * Whether or not location is required by the calling app in order to continue.
    * Set this to true if location is required to continue and false if having location provides
    * better results, but is not required. This changes the wording/appearance of the dialog accordingly.
+   * Defaults to `false`.
    */
   alwaysShow?: boolean;
 
@@ -43,32 +49,42 @@ export type Config = {
    * Sets whether the client wants BLE scan to be enabled.
    * When this flag is set to true, if the platform supports BLE scan mode and Bluetooth is off,
    * the dialog will prompt the user to enable BLE scan. If the platform doesn't support BLE scan mode,
-   * the dialog will prompt to enable Bluetooth.
+   * the dialog will prompt to enable Bluetooth. Defaults to `false`.
    */
   needBle?: boolean;
 };
 
 export type Listener = (args: { locationEnabled: boolean }) => void;
 
+/**
+ * Handle returned by `addListener` and `once`, on every platform.
+ */
+export type Subscription = { remove(): void };
+
+/**
+ * `undefined` until the first check has answered.
+ */
 export type LocationStatus = boolean | undefined;
 
-export type LocationSettings = [LocationStatus, () => void];
+export type LocationSettings = [LocationStatus, () => Promise<boolean>];
 
 export interface LocationEnablerType {
   /**
-   * Static object contain a list quality of service for location updates.
-   * If your application wants high accuracy location it should set prioprity to 'HIGH_ACCURACY'
+   * Quality of service levels for the location request.
+   * If your application wants high accuracy location it should set priority to 'HIGH_ACCURACY'.
    * If you want negligible power impact, but to still receive location updates when available,
    * then set priority to 'NO_POWER'.
    */
   PRIORITIES: Priorities;
 
   /**
-   * Hook let you check the user's device location status 'on' / 'off' and method let you display an activity where they can turn location 'on'.
+   * Hook giving the device's location settings status (`true` / `false`, `undefined` until
+   * known) and a function that shows the dialog to turn them on. The status is checked again
+   * when the app comes back to the foreground.
    *
-   * @param config -
-   * @param initial? -
-   * @returns LocationSettings - location status
+   * @param config - settings the app needs
+   * @param initial - status to start with before the first check
+   * @returns LocationSettings - `[enabled, requestResolution]`
    */
   useLocationSettings(
     config: Config,
@@ -76,35 +92,45 @@ export interface LocationEnablerType {
   ): LocationSettings;
 
   /**
-   * Checking if the user's device location is turned off.
+   * Checks whether the device's location settings satisfy `config`.
+   * Also emits `onChangeLocationSettings` with the same value. Resolves `false` on iOS.
    *
-   * @param config -
+   * @param config - settings the app needs
+   * @returns whether the settings are satisfied
    */
-  checkSettings(config: Config): void;
+  checkSettings(config: Config): Promise<boolean>;
 
   /**
-   * Display an activity where the user's can turn location 'on'.
+   * Shows Play Services' dialog where the user can turn location on, when the settings can be
+   * resolved. Resolves `true` at once if they are already satisfied, otherwise with the user's
+   * choice (`false` when the dialog is declined or cannot be shown). Also emits
+   * `onChangeLocationSettings`. Resolves `false` on iOS.
    *
-   * @param config -
+   * A call made while the dialog is shown does not open a second one: it resolves with the
+   * user's choice in that dialog, which was built from the first caller's config. Call
+   * {@link checkSettings} afterwards when a different config must be confirmed.
+   *
+   * @param config - settings the app needs
+   * @returns whether the settings are satisfied after the dialog, or the user's choice in a
+   * dialog that was already shown
    */
-  requestResolutionSettings(config: Config): void;
+  requestResolutionSettings(config: Config): Promise<boolean>;
 
   /**
-   * Adds a listener to be invoked when onChangeLocationSettings are emitted.
-   * An optional calling context may be provided. The data arguments emitted
-   * will be passed to the listener function.
+   * Adds a listener invoked each time `onChangeLocationSettings` is emitted.
+   * On iOS nothing is emitted and the subscription does nothing.
    *
-   * @param listener - Function to invoke when the specified event is emitted
+   * @param listener - Function to invoke when the event is emitted
    * @param context - Optional context object to use when invoking the listener
    */
-  addListener(listener: Listener, context?: any): EmitterSubscription;
+  addListener(listener: Listener, context?: unknown): Subscription;
 
   /**
    * Similar to addListener, except that the listener is removed after it is
    * invoked once.
    *
-   * @param listener - Function to invoke only once when the specified event is emitted
-   * @param context - context object to use when invoking the listener
+   * @param listener - Function to invoke only once when the event is emitted
+   * @param context - Optional context object to use when invoking the listener
    */
-  once(listener: Listener, context?: any): EmitterSubscription;
+  once(listener: Listener, context?: unknown): Subscription;
 }

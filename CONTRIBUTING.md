@@ -4,10 +4,10 @@ We want this community to be friendly and respectful to each other. Please follo
 
 ## Development workflow
 
-To get started with the project, run `yarn` in the root directory to install the required dependencies for each package:
+To get started with the project, run `yarn bootstrap` in the root directory to install the dependencies of the library and of the example app (Node 22.14+, Yarn 1):
 
 ```sh
-yarn
+yarn bootstrap
 ```
 
 While developing, you can run the [example app](/example/) to test your changes.
@@ -31,9 +31,10 @@ yarn typescript
 yarn lint
 ```
 
-To fix formatting errors, run the following:
+To fix formatting errors, run the following (CI runs `yarn format:check`):
 
 ```sh
+yarn format
 yarn lint --fix
 ```
 
@@ -43,7 +44,11 @@ Remember to add tests for your change if possible. Run the unit tests by:
 yarn test
 ```
 
-To edit the Kotlin files, open `example/android` in Android studio and find the source files at `reactnativelocationenabler` under `Android`.
+To edit the Kotlin files, open `example/android` in Android Studio and find the source files at `react-native-location-enabler` (package `com.reactnativelocationenabler`). To compile the module from the command line (JDK 17–21):
+
+```sh
+cd example/android && ./gradlew :react-native-location-enabler:compileDebugKotlin
+```
 
 ### Commit message convention
 
@@ -52,8 +57,8 @@ We follow the [conventional commits specification](https://www.conventionalcommi
 - `fix`: bug fixes, e.g. fix crash due to deprecated method.
 - `feat`: new features, e.g. add new method to the module.
 - `refactor`: code refactor, e.g. migrate from class components to hooks.
-- `docs`: changes into documentation, e.g. add usage example for the module..
-- `test`: adding or updating tests, e.g. add integration tests using detox.
+- `docs`: changes into documentation, e.g. add usage example for the module.
+- `test`: adding or updating tests, e.g. add a test of the hook.
 - `chore`: tooling changes, e.g. change CI config.
 
 Our pre-commit hooks verify that your commit message matches this format when committing.
@@ -64,16 +69,18 @@ Our pre-commit hooks verify that your commit message matches this format when co
 
 We use [TypeScript](https://www.typescriptlang.org/) for type checking, [ESLint](https://eslint.org/) with [Prettier](https://prettier.io/) for linting and formatting the code, and [Jest](https://jestjs.io/) for testing.
 
-Our pre-commit hooks verify that the linter and tests pass when committing.
+Our pre-commit hooks (husky) verify that the linter, TypeScript and tests pass when committing.
 
 ### Scripts
 
 The `package.json` file contains various scripts for common tasks:
 
-- `yarn bootstrap`: setup project by installing all dependencies and pods.
+- `yarn bootstrap`: install the dependencies of the library and of the example app.
 - `yarn typescript`: type-check files with TypeScript.
 - `yarn lint`: lint files with ESLint.
+- `yarn format` / `yarn format:check`: format files with Prettier / check them.
 - `yarn test`: run unit tests with Jest.
+- `yarn prepare`: build `lib/` with react-native-builder-bob and install the git hooks.
 - `yarn example start`: start the Metro server for the example app.
 - `yarn example android`: run the example app on Android.
 
@@ -86,5 +93,4 @@ When you're sending a pull request:
 - Prefer small pull requests focused on one change.
 - Verify that linters and tests are passing.
 - Review the documentation to make sure it looks good.
-- Follow the pull request template when opening a pull request.
 - For pull requests that change the API or implementation, discuss with maintainers first by opening an issue.

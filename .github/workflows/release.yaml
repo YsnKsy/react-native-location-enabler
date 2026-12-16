@@ -5,59 +5,56 @@ on:
     branches:
       - master
 
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
-  install-test-release:
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
-    strategy:
-      matrix:
-        os: [ubuntu-latest]
-        node-version: [12.x]
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HUSKY: '0'
+    permissions:
+      contents: write # tag, release commit, GitHub release
+      issues: write # comments on released issues
+      pull-requests: write # comments on released pull requests
+      id-token: write # npm provenance
     steps:
-    - name: Checkout
-      uses: actions/checkout@v2
-    
-    - name: Setup Node ${{ matrix.node-version }}
-      uses: actions/setup-node@v1
-      with:
-        node-version: ${{ matrix.node-version }}
-    
-    - name: Get Yarn cache directory
-      id: yarn-cache-dir-path
-      run: echo "::set-output name=dir::$(yarn cache dir)"
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
-    - name: Setup Yarn cache
-      uses: actions/cache@v2
-      id: yarn-cache
-      with:
-        path: ${{ steps.yarn-cache-dir-path.outputs.dir }}
-        key: ${{ runner.os }}-yarn-${{ hashFiles('**/yarn.lock') }}
-        restore-keys: ${{ runner.os }}-yarn-
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.x
 
-    - name: Setup Node modules cache
-      uses: actions/cache@v2
-      id: node-modules-cache
-      with:
-        path: |
-          node_modules
-          */*/node_modules
-        key: ${{ runner.os }}-node-modules-${{ hashFiles('**/yarn.lock') }}
+      # No install scripts in the job that holds the publish secrets; this also
+      # keeps husky's hooks away from @semantic-release/git's release commit.
+      - name: Install
+        run: yarn install --frozen-lockfile --ignore-scripts
 
-    - name: Install Node modules dependencies
-      if: steps.node-modules-cache.outputs.cache-hit != 'true'
-      run: yarn install --frozen-lockfile
-    
-    - name: Format files
-      run: yarn format
+      - name: Lint
+        run: yarn lint
 
-    - name: Lint files
-      run: yarn lint
+      - name: TypeScript
+        run: yarn typescript
 
-    - name: Run Jest Unit Tests
-      run: yarn test
+      - name: Jest
+        run: yarn test
 
-    - name: Compiled files
-      run: yarn prepare
+      - name: Build
+        run: yarn bob build
 
-    - name: New release
-      run: NPM_TOKEN=${{ secrets.NPM_TOKEN }} GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }} yarn release
+      - name: Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: true
+        run: yarn release
