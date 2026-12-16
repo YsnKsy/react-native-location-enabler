@@ -106,8 +106,13 @@ export interface LocationEnablerType {
    * choice (`false` when the dialog is declined or cannot be shown). Also emits
    * `onChangeLocationSettings`. Resolves `false` on iOS.
    *
+   * A call made while the dialog is shown does not open a second one: it resolves with the
+   * user's choice in that dialog, which was built from the first caller's config. Call
+   * {@link checkSettings} afterwards when a different config must be confirmed.
+   *
    * @param config - settings the app needs
-   * @returns whether the settings are satisfied after the dialog
+   * @returns whether the settings are satisfied after the dialog, or the user's choice in a
+   * dialog that was already shown
    */
   requestResolutionSettings(config: Config): Promise<boolean>;
 
