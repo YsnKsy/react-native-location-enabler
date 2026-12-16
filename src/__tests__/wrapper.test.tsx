@@ -71,6 +71,19 @@ describe('on iOS', () => {
     expect(result.current[0]).toBe(false);
     await expect(unmount()).resolves.toBeUndefined();
   });
+
+  test("the hook's requestResolution resolves false and keeps the status", async () => {
+    const { lib } = load('ios');
+    const { result } = await renderHook(() =>
+      lib.default.useLocationSettings({ priority: 100 })
+    );
+    let value: boolean | undefined;
+    await act(async () => {
+      value = await result.current[1]();
+    });
+    expect(value).toBe(false);
+    expect(result.current[0]).toBeUndefined();
+  });
 });
 
 describe('on Android', () => {
