@@ -59,4 +59,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: true
-        run: yarn release
+        # Not `yarn release`: Yarn exports package.json fields as
+        # npm_package_keywords_* / npm_package_author_*, whose names match
+        # semantic-release's secret pattern (key, auth), so it masked those
+        # values ("android", "location", the author URL...) as [secure] in the
+        # changelog, the release commit and the GitHub release.
+        run: ./node_modules/.bin/semantic-release
