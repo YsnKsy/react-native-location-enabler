@@ -56,4 +56,28 @@ npm view react-native-location-enabler version
 Do not delete or move a pushed tag, or unpublish a version, without
 separate explicit authorization.
 
+## 4. Recovery: tag pushed, npm publish failed
+
+`@semantic-release/git` pushes the release commit and tag before
+`@semantic-release/npm` publishes, so a failed publish (`E401`/`E403`,
+2FA, token) leaves `vX.Y.Z` on `master` and no version on npm; the next
+run takes the tag as released and will not publish it. With the user's
+explicit go-ahead (the publish is theirs: npm login and 2FA happen in
+their own terminal):
+
+```sh
+git worktree add --detach <scratchpad>/release-vX.Y.Z vX.Y.Z
+cd <scratchpad>/release-vX.Y.Z
+HUSKY=0 yarn install --frozen-lockfile --ignore-scripts && yarn bob build
+npm pack --dry-run                      # check the file list
+# the user, in their terminal: npm publish --access public
+npm view react-native-location-enabler@X.Y.Z dist.shasum   # matches the pack
+gh release create vX.Y.Z --verify-tag --latest --notes-file <notes>
+git worktree remove <scratchpad>/release-vX.Y.Z
+```
+
+Take the notes from the tagged `CHANGELOG.md`; if they contain
+`[secure]`, rebuild them from the commit subjects. Then fix the CI cause
+(token, trusted publishing on npmjs.com) so the next release runs alone.
+
 Follow `.claude/skills/README.md` for shared scope, mutation, and report requirements.

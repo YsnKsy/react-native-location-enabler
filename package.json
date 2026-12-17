@@ -1,6 +1,6 @@
 {
   "name": "react-native-location-enabler",
-  "version": "4.1.1",
+  "version": "5.0.0",
   "description": "Makes it easy for a React Native app to ensure that the Android device's system settings (GPS, Wi-Fi scanning, BLE) are properly configured for the app's location needs, and to show Google Play Services' dialog to turn them on.",
   "main": "./lib/commonjs/index.js",
   "module": "./lib/module/index.js",
