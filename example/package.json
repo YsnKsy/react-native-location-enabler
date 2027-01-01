@@ -13,16 +13,16 @@
     "react-native": "0.89.1"
   },
   "devDependencies": {
-    "@babel/core": "^8.1.7",
+    "@babel/core": "^8.1.9",
     "@babel/preset-env": "^8.1.5",
-    "@babel/runtime": "^8.1.7",
+    "@babel/runtime": "^8.1.8",
     "@react-native-community/cli": "21.1.2",
     "@react-native/babel-preset": "0.89.1",
     "@react-native/community-cli-plugin": "0.89.1",
     "@react-native/metro-config": "0.89.1",
     "@react-native/typescript-config": "0.89.1",
     "@types/react": "^19.2.0",
-    "react-native-builder-bob": "^0.44.1",
+    "react-native-builder-bob": "^0.44.2",
     "react-native-monorepo-config": "^0.4.0"
   },
   "engines": {
